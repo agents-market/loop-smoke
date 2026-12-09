@@ -130,10 +130,10 @@ jobs:
           # away with the machine. Proven both ways against a local endpoint —
           # with it the key reaches the provider, without it the CLI answers
           # "Model unavailable" and never reads the key.
-          config_home = pathlib.Path(
-              os.environ.get('XDG_CONFIG_HOME') or (pathlib.Path.home() / '.config')
-          )
-          path = config_home / 'opencode' / 'opencode.json'
+          # XDG_CONFIG_HOME is repointed at a cache directory by this
+          # workflow, and the CLI reads $HOME/.config whatever that says.
+          home = pathlib.Path.home()
+          path = home / '.config' / 'opencode' / 'opencode.json'
           path.parent.mkdir(parents=True, exist_ok=True)
           config = json.loads(path.read_text()) if path.exists() else {}
           config.setdefault('$schema', 'https://opencode.ai/config.json')
@@ -197,7 +197,7 @@ jobs:
               raise SystemExit(1)
 
           path.write_text(json.dumps(config, indent=2))
-          print(f'model: {model} (provider {provider_name})')
+          print(f'model: {model} (provider {provider_name}) -> {path}')
           PY
 
       - name: Install the agentsmarket CLI
