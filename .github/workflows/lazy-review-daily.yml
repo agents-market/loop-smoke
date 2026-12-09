@@ -1,9 +1,10 @@
 # Lazy Review — the audit half of the loop, on a schedule.
 #
 # Copy this file to `.github/workflows/lazy-review-daily.yml` in your
-# repository, set `MINIMAX_API_KEY` in Settings → Secrets, and the review runs
-# every night. It files one issue per new finding; the fix half is
-# `ai-issue-fix.yml`.
+# repository, set one provider key in Settings → Secrets — `MINIMAX_API_KEY` is
+# the reference install, and `OPENAI_API_KEY`, `ANTHROPIC_API_KEY` or
+# `OPENROUTER_API_KEY` work too — and the review runs every night. It files one
+# issue per new finding; the fix half is `ai-issue-fix.yml`.
 #
 # What it costs: one review is two model calls' worth of tokens on the model
 # you choose. `lazy-review` changes no code; the journal of the previous run
@@ -55,7 +56,10 @@ env:
   # Empty installs the current `lazy-review`; a version pins it.
   LAZY_REVIEW_VERSION: '1.6.0'
   ADAPTER: opencode@1.1.0
-  MODEL: minimax/MiniMax-M3
+  # `provider/model`. The default is the reference install; `openrouter`
+  # takes any model id behind it (e.g. openrouter/anthropic/claude-3.5-sonnet)
+  # and is configured by the step below.
+  MODEL: ${{ vars.LAZY_REVIEW_MODEL || 'minimax/MiniMax-M3' }}
   # The adapter needs the agent CLI on PATH. The version is the one the
   # adapter was written against.
   OPENCODE_VERSION: '2.4.3'
@@ -95,35 +99,86 @@ jobs:
           curl -fsSL https://opencode.ai/v2/install | bash -s -- --version "$OPENCODE_VERSION" --no-modify-path
           echo "$HOME/.opencode/bin" >> "$GITHUB_PATH"
 
-      # A runner has no OpenCode config, and the model this workflow asks for
-      # is not in OpenCode's catalog: the block below is what makes
+      # A runner has no OpenCode config, and most providers this workflow can
+      # use are not in OpenCode's catalog: the block below is what makes
       # `--model minimax/MiniMax-M3` resolve. It goes beside the worktree the
       # audit runs in, not into the operator's HOME, and the agent finds it by
-      # walking up from its cwd. No environment variable carries it: the
-      # runtime runs the agent CLI with no secrets in its environment — the
-      # CLI carries its own authorization.
+      # walking up from its cwd. The key is written into that file rather than
+      # exported: the runtime runs the agent CLI with no secrets in its
+      # environment.
       - name: Configure the model
         env:
           MINIMAX_API_KEY: ${{ secrets.MINIMAX_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          MODEL: ${{ env.MODEL }}
         run: |
           set -euo pipefail
           python3 - <<'PY'
           import json, os, pathlib
 
+          model = os.environ['MODEL']
+          if '/' not in model:
+              print(f'::error::LAZY_REVIEW_MODEL must be <provider>/<model>, got {model!r}')
+              raise SystemExit(1)
+          provider_name = model.split('/', 1)[0]
+          model_name = model.split('/', 1)[1]
           path = pathlib.Path(os.environ['TMPDIR']) / 'opencode.json'
           path.parent.mkdir(parents=True, exist_ok=True)
           config = json.loads(path.read_text()) if path.exists() else {}
           config.setdefault('$schema', 'https://opencode.ai/config.json')
-          provider = config.setdefault('provider', {}).setdefault('minimax', {})
-          provider['npm'] = '@ai-sdk/anthropic'
-          options = provider.setdefault('options', {})
-          options['baseURL'] = 'https://api.minimax.io/anthropic/v1'
-          options['apiKey'] = os.environ['MINIMAX_API_KEY']
-          provider.setdefault('models', {}).setdefault('MiniMax-M3', {
-              'name': 'MiniMax-M3',
-              'limit': {'context': 1_000_000, 'input': 276_000, 'output': 64_000},
-          })
+          providers = config.setdefault('provider', {})
+
+          if provider_name == 'minimax':
+              key = os.environ.get('MINIMAX_API_KEY', '')
+              if not key:
+                  print('::error::LAZY_REVIEW_MODEL asks for minimax; set the MINIMAX_API_KEY secret')
+                  raise SystemExit(1)
+              provider = providers.setdefault('minimax', {})
+              provider['npm'] = '@ai-sdk/anthropic'
+              options = provider.setdefault('options', {})
+              options['baseURL'] = 'https://api.minimax.io/anthropic/v1'
+              options['apiKey'] = key
+              provider.setdefault('models', {}).setdefault('MiniMax-M3', {
+                  'name': 'MiniMax-M3',
+                  'limit': {'context': 1_000_000, 'input': 276_000, 'output': 64_000},
+              })
+          elif provider_name == 'openrouter':
+              key = os.environ.get('OPENROUTER_API_KEY', '')
+              if not key:
+                  print('::error::LAZY_REVIEW_MODEL asks for openrouter; set the OPENROUTER_API_KEY secret')
+                  raise SystemExit(1)
+              provider = providers.setdefault('openrouter', {})
+              provider['npm'] = '@openrouter/ai-sdk-provider'
+              provider.setdefault('options', {})['apiKey'] = key
+              # OpenCode refuses a model its catalog does not know. The whole
+              # id after the provider is an OpenRouter model id, and the map
+              # below is what makes it resolvable.
+              provider.setdefault('models', {}).setdefault(model_name, {'name': model_name})
+          elif provider_name in ('openai', 'anthropic'):
+              # Both are built-in OpenCode providers, but the key has to be in
+              # this file all the same: the CLI is started without the runner's
+              # environment. The model is declared so an id newer than the
+              # bundled catalog still resolves.
+              var = 'OPENAI_API_KEY' if provider_name == 'openai' else 'ANTHROPIC_API_KEY'
+              key = os.environ.get(var, '')
+              if not key:
+                  print(f'::error::LAZY_REVIEW_MODEL asks for {provider_name}; set the {var} secret')
+                  raise SystemExit(1)
+              provider = providers.setdefault(provider_name, {})
+              provider['npm'] = '@ai-sdk/openai' if provider_name == 'openai' else '@ai-sdk/anthropic'
+              provider.setdefault('options', {})['apiKey'] = key
+              provider.setdefault('models', {}).setdefault(model_name, {'name': model_name})
+          else:
+              print(
+                  f'::error::LAZY_REVIEW_MODEL names provider {provider_name!r}; '
+                  'this workflow configures minimax, openrouter, openai and anthropic'
+              )
+              raise SystemExit(1)
+
           path.write_text(json.dumps(config, indent=2))
+          print(f'model: {model} (provider {provider_name})')
           PY
 
       - name: Install the agentsmarket CLI
@@ -170,6 +225,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           MINIMAX_API_KEY: ${{ secrets.MINIMAX_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           AGENTSMARKET_AUDIT_JOURNAL_DIR: ${{ runner.temp }}/agentsmarket-journal
           SCOPE: ${{ github.event_name == 'workflow_dispatch' && inputs.scope || '' }}
           MIN_SEVERITY: ${{ github.event_name == 'workflow_dispatch' && inputs.min_severity || '' }}
