@@ -5,6 +5,7 @@ import { shortTitle, slugify } from '../src/slug.js';
 describe('slugify', () => {
   it('lowercases and joins words', () => {
     expect(slugify('Hello World')).toBe('hello-world');
+    expect(slugify('Hello, World!')).toBe('hello-world');
   });
 });
 
