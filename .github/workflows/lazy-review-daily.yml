@@ -124,7 +124,11 @@ jobs:
               raise SystemExit(1)
           provider_name = model.split('/', 1)[0]
           model_name = model.split('/', 1)[1]
-          path = pathlib.Path(os.environ['TMPDIR']) / 'opencode.json'
+          # The agent walks up from its cwd, which is the checkout: a config
+          # in TMPDIR is not on that path, and the CLI then falls back to its
+          # own gateway — a model it does not serve, with a key it never read.
+          # Proven both ways against a local endpoint.
+          path = pathlib.Path(os.environ['GITHUB_WORKSPACE']) / 'opencode.json'
           path.parent.mkdir(parents=True, exist_ok=True)
           config = json.loads(path.read_text()) if path.exists() else {}
           config.setdefault('$schema', 'https://opencode.ai/config.json')
