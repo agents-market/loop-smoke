@@ -124,11 +124,16 @@ jobs:
               raise SystemExit(1)
           provider_name = model.split('/', 1)[0]
           model_name = model.split('/', 1)[1]
-          # The agent walks up from its cwd, which is the checkout: a config
-          # in TMPDIR is not on that path, and the CLI then falls back to its
-          # own gateway — a model it does not serve, with a key it never read.
-          # Proven both ways against a local endpoint.
-          path = pathlib.Path(os.environ['GITHUB_WORKSPACE']) / 'opencode.json'
+          # The audit runs in its own worktree under TMPDIR, and the CLI does
+          # not walk past the checkout root: a project file is not enough. The
+          # global config is read from any cwd. It is a runner's HOME, thrown
+          # away with the machine. Proven both ways against a local endpoint —
+          # with it the key reaches the provider, without it the CLI answers
+          # "Model unavailable" and never reads the key.
+          config_home = pathlib.Path(
+              os.environ.get('XDG_CONFIG_HOME') or (pathlib.Path.home() / '.config')
+          )
+          path = config_home / 'opencode' / 'opencode.json'
           path.parent.mkdir(parents=True, exist_ok=True)
           config = json.loads(path.read_text()) if path.exists() else {}
           config.setdefault('$schema', 'https://opencode.ai/config.json')
