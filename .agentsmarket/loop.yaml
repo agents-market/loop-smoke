@@ -1,0 +1,14 @@
+version: 1
+autonomy: patch
+tests:
+  command: npm test
+  setup: npm ci
+  working_directory: .
+  glob: '\.(test|spec)\.'
+  require_test: true
+limits:
+  max_open_prs: 3
+conventions: |
+  Small TypeScript package, ESM, vitest. Tests live in tests/ and import from
+  ../src/<file>.js. A fix follows the file it edits: same style, no new
+  dependency, no reformatting.
