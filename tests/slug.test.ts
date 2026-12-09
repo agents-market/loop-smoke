@@ -5,6 +5,9 @@ import { shortTitle, slugify } from '../src/slug.js';
 describe('slugify', () => {
   it('lowercases and joins words', () => {
     expect(slugify('Hello World')).toBe('hello-world');
+    expect(slugify('Hello, World!')).toBe('hello-world');
+    expect(slugify('C++ & Rust: a comparison!')).toBe('c-rust-a-comparison');
+    expect(slugify('100% of the time?')).toBe('100-of-the-time');
   });
 });
 
