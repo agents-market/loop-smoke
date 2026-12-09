@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "pipelines": [
+    {
+      "slug": "lazy-review",
+      "version": "1.6.0",
+      "sha256": "e031713c85926db9b6e20cf1f92118bac765520f383fc884f45f6052ead3bc55",
+      "spec_hash": "00e20779c05600f344ff9a3b459dc035d9d99986b941965fdbcf370413928e59",
+      "installed_at": "2026-12-09T13:11:08.016Z"
+    }
+  ]
+}
