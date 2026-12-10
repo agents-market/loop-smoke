@@ -6,6 +6,9 @@ paths:
     autonomy: patch
   - when: 'src/slug.ts'
     autonomy: manual
+  # A path whose findings need a decision: the loop proposes, it does not patch.
+  - when: 'src/format.ts'
+    autonomy: propose
 tests:
   command: npm test
   setup: npm ci
