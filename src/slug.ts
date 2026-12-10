@@ -1,5 +1,5 @@
 export function slugify(title: string): string {
-  return title.toLowerCase().replace(/\s+/g, '-');
+  return title.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '');
 }
 
 export function shortTitle(title: string, max = 20): string {
