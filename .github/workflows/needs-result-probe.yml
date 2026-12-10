@@ -6,15 +6,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: exit 1
-  b:
+  d:
     needs: [a]
-    if: ${{ needs.a.result == 'failure' }}
+    if: ${{ !cancelled() && needs.a.result == 'failure' }}
     runs-on: ubuntu-latest
     steps:
-      - run: echo "b ran"
-  c:
+      - run: echo "d ran"
+  e:
     needs: [a]
-    if: ${{ always() && needs.a.result == 'failure' }}
+    if: ${{ !cancelled() && needs.a.result == 'success' }}
     runs-on: ubuntu-latest
     steps:
-      - run: echo "c ran"
+      - run: echo "e ran"
