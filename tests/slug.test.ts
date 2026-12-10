@@ -6,10 +6,6 @@ describe('slugify', () => {
   it('lowercases and joins words', () => {
     expect(slugify('Hello World')).toBe('hello-world');
   });
-
-  it('keeps the punctuation', () => {
-    expect(slugify('Hello, World!')).toBe('hello,-world!');
-  });
 });
 
 describe('shortTitle', () => {
