@@ -1,0 +1,42 @@
+# The trap the report job fell into.
+#
+# A job that needs a failed job is skipped unless its condition says
+# otherwise: `needs.a.result == 'failure'` is not enough, and the job that
+# tells the issue that the loop stopped never ran. `always()` and
+# `!cancelled()` are what let it through — the first also writes on a
+# cancelled run, the second does not.
+#
+# Dispatch it: four jobs, no model calls, no money. The one that matters is
+# `d`, which is the shape the report job has to have.
+name: probe-needs-result
+on:
+  workflow_dispatch:
+jobs:
+  a:
+    runs-on: ubuntu-latest
+    steps:
+      - run: exit 1
+  b:
+    needs: [a]
+    if: ${{ needs.a.result == 'failure' }}
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "b ran"
+  c:
+    needs: [a]
+    if: ${{ always() && needs.a.result == 'failure' }}
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "c ran"
+  d:
+    needs: [a]
+    if: ${{ !cancelled() && needs.a.result == 'failure' }}
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "d ran"
+  e:
+    needs: [a]
+    if: ${{ !cancelled() && needs.a.result == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "e ran"
