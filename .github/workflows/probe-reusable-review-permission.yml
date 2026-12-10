@@ -1,0 +1,21 @@
+# The trap: a caller that does not grant what the called workflow declares.
+#
+# `ai-review.yml` reads an artifact, so it declares `actions: read`. A caller
+# that calls it without granting that permission does not fail at the job —
+# the whole run is a `startup_failure` before any job starts. That is what
+# happened in `agents-market/main`: its copy of the fix workflow predates the
+# grant, and the fix half of the loop has been dead there since.
+#
+# Dispatch it: one job, no model calls — the call never gets that far.
+name: probe-reusable-review-permission
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  call:
+    uses: agents-market/github-workflows/.github/workflows/ai-review.yml@latest
+    with:
+      code_diff: "diff --git a/x b/x"
+    secrets:
+      MINIMAX_API_KEY: ${{ secrets.MINIMAX_API_KEY }}
