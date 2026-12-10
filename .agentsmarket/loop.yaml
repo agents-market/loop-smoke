@@ -1,5 +1,11 @@
-version: 1
+version: 2
 autonomy: patch
+paths:
+  # The general rule first, the specific one last: the last match wins.
+  - when: 'src/**'
+    autonomy: patch
+  - when: 'src/slug.ts'
+    autonomy: manual
 tests:
   command: npm test
   setup: npm ci
