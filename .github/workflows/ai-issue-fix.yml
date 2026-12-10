@@ -154,6 +154,11 @@ jobs:
     name: Review the fix
     needs: verify
     if: needs.verify.result == 'success'
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: write
+      issues: write
     # A pull request opened by GITHUB_TOKEN does not trigger `pull_request`, so the review is called explicitly. Pinned by SHA.
     uses: agents-market/github-workflows/.github/workflows/ai-review.yml@cef697f3c05e1085f68bc1b44d7524764c633a73
     with:
