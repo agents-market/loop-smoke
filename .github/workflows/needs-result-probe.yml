@@ -1,0 +1,20 @@
+name: needs-result-probe
+on:
+  workflow_dispatch:
+jobs:
+  a:
+    runs-on: ubuntu-latest
+    steps:
+      - run: exit 1
+  b:
+    needs: [a]
+    if: ${{ needs.a.result == 'failure' }}
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "b ran"
+  c:
+    needs: [a]
+    if: ${{ always() && needs.a.result == 'failure' }}
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "c ran"
