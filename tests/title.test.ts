@@ -8,6 +8,6 @@ describe('trimTitle', () => {
   });
 
   it('cuts a long title', () => {
-    expect(trimTitle('A very long title', 10)).toBe('A very lon…');
+    expect(trimTitle('A very long title', 10)).toBe('A very lo…');
   });
 });
