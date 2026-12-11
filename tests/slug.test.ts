@@ -12,4 +12,10 @@ describe('shortTitle', () => {
   it('leaves a short title alone', () => {
     expect(shortTitle('Hi', 10)).toBe('Hi');
   });
+
+  it('truncates to the requested length including the ellipsis', () => {
+    const result = shortTitle('abcdefghijklmnopqrstuvwxyz', 20);
+    expect(result).toHaveLength(20);
+    expect(result.endsWith('…')).toBe(true);
+  });
 });
