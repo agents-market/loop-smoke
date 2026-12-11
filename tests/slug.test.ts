@@ -12,4 +12,12 @@ describe('shortTitle', () => {
   it('leaves a short title alone', () => {
     expect(shortTitle('Hi', 10)).toBe('Hi');
   });
+
+  it('counts the ellipsis against the limit', () => {
+    expect(shortTitle('abcdefghijklmnopqrstuvwxyz', 20)).toBe('abcdefghijklmnopqrs…');
+  });
+
+  it('returns nothing when the limit is below one', () => {
+    expect(shortTitle('Hello', 0)).toBe('');
+  });
 });
