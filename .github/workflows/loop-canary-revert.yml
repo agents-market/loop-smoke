@@ -1,13 +1,13 @@
 name: Loop Canary Revert
 
 # The way back for `autonomy: canary` on this test repository. A monitor
-# (or a deliberate live fire) dispatches `loop-canary-signal`; the reusable
-# workflow validates the target and opens a revert PR with auto-merge.
+# (or a deliberate live fire) dispatches `loop-canary-signal`; the script
+# validates the target and opens a revert PR with auto-merge.
 #
-# Pin: v2.1.0 = 7acc08d (`git rev-list -n1 v2.1.0`).
-# No job-level `permissions:` on the `uses:` job: it fails the caller at
-# startup. The block below is the union the reusable needs.
-# No `with:`: the script reads the signal from the event JSON.
+# The shared-actions reusable is private to web3eco, so this public test
+# repository runs the same `scripts/loop-revert.py` steps inline: pinned
+# full SHA, sha256 check before py_compile, receipt artifact always.
+# The reusable in web3eco/shared-actions v2.1.0 wraps the same script.
 
 on:
   repository_dispatch:
@@ -26,6 +26,41 @@ permissions:
   issues: write
   actions: read
 
+concurrency:
+  group: loop-canary-revert-${{ github.repository }}
+  cancel-in-progress: false
+
+env:
+  LOOP_GATE_REF: f0c57ff27a474a57aeb4265ca920e9e430b43bd3
+  LOOP_REVERT_SHA256: 2ee2654dfcb2859fe06eaaf125d3df538cfb26116f057ac04931223e6b970798
+
 jobs:
   revert:
-    uses: web3eco/shared-actions/.github/workflows/loop-canary-revert.yml@7acc08d06d77d98995b62c4911e4ca8603e03ab5 # v2.1.0
+    name: Revert the canary merge
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Fetch the script
+        run: |
+          set -euo pipefail
+          curl -fsSL "https://raw.githubusercontent.com/agents-market/github-workflows/${LOOP_GATE_REF}/scripts/loop-revert.py" -o "$RUNNER_TEMP/loop-revert.py"
+          echo "${LOOP_REVERT_SHA256}  $RUNNER_TEMP/loop-revert.py" | sha256sum -c -
+          python3 -m py_compile "$RUNNER_TEMP/loop-revert.py"
+      - name: Revert the canary merge
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          RECEIPT_FILE: ${{ runner.temp }}/loop-revert-receipt.json
+        run: python3 "$RUNNER_TEMP/loop-revert.py" revert
+      - name: Keep the revert receipt
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: loop-revert-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/loop-revert-receipt.json
+          if-no-files-found: ignore
