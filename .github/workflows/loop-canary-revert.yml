@@ -1,0 +1,31 @@
+name: Loop Canary Revert
+
+# The way back for `autonomy: canary` on this test repository. A monitor
+# (or a deliberate live fire) dispatches `loop-canary-signal`; the reusable
+# workflow validates the target and opens a revert PR with auto-merge.
+#
+# Pin: v2.1.0 = 7acc08d (`git rev-list -n1 v2.1.0`).
+# No job-level `permissions:` on the `uses:` job: it fails the caller at
+# startup. The block below is the union the reusable needs.
+# No `with:`: the script reads the signal from the event JSON.
+
+on:
+  repository_dispatch:
+    types: [loop-canary-signal]
+  workflow_dispatch:
+    inputs:
+      pr: {required: true, type: string}
+      reason: {required: true, type: string}
+      source: {required: true, type: string}
+      signal_id: {required: true, type: string}
+      merged_sha: {required: false, type: string}
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+  actions: read
+
+jobs:
+  revert:
+    uses: web3eco/shared-actions/.github/workflows/loop-canary-revert.yml@7acc08d06d77d98995b62c4911e4ca8603e03ab5 # v2.1.0

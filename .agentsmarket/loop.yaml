@@ -6,8 +6,10 @@ paths:
     autonomy: patch
   - when: 'src/slug.ts'
     autonomy: manual
+  # The canary test bed: a low-risk file whose fix may merge and be reverted
+  # by the signal-driven workflow when a production signal fires.
   - when: 'src/format.ts'
-    autonomy: patch
+    autonomy: canary
 tests:
   command: npm test
   setup: npm ci
