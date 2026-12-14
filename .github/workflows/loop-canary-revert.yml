@@ -7,7 +7,7 @@ name: Loop Canary Revert
 # The shared-actions reusable is private to web3eco, so this public test
 # repository runs the same `scripts/loop-revert.py` steps inline: pinned
 # full SHA, sha256 check before py_compile, receipt artifact always.
-# The reusable in web3eco/shared-actions v2.1.1 wraps the same script.
+# The reusable in web3eco/shared-actions v2.1.2 wraps the same script.
 
 on:
   repository_dispatch:
@@ -31,8 +31,8 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  LOOP_GATE_REF: 6169ac2ab33891ab6740aae3df4908747009ba5e
-  LOOP_REVERT_SHA256: 24799e23d934ceffb9e7757cbcad414f42eb271cf9e4f1781a3e7c79090eb3e3
+  LOOP_GATE_REF: f294efb42f871e3be34393d7481f67ec7f4471e3
+  LOOP_REVERT_SHA256: 990bd2d5929b89b89fb28b86bab453c3213e0aa514325685a28bf8ded80992d7
 
 jobs:
   revert:
